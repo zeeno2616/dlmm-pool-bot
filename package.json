@@ -1,0 +1,29 @@
+{
+    "name": "meteora-pool-finder",
+    "version": "1.0.0",
+    "description": "CLI tool to find Meteora DLMM pools for Solana tokens",
+    "main": "dist/index.js",
+    "scripts": {
+        "build": "tsc",
+        "start": "node dist/index.js",
+        "dev": "ts-node src/index.ts",
+        "watch": "tsc -w"
+    },
+    "keywords": [
+        "solana",
+        "meteora",
+        "dlmm",
+        "defi"
+    ],
+    "author": "",
+    "license": "MIT",
+    "dependencies": {
+        "node-fetch": "^2.7.0"
+    },
+    "devDependencies": {
+        "@types/node": "^20.10.0",
+        "@types/node-fetch": "^2.6.9",
+        "ts-node": "^10.9.2",
+        "typescript": "^5.9.3"
+    }
+}
