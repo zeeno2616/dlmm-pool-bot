@@ -29,12 +29,22 @@ interface MeteoraPool {
     hide: boolean;
 }
 
+interface TokenMetadata {
+    symbol: string;
+    name: string;
+    decimals: number;
+    logoURI?: string;
+}
+
 export interface PoolDisplayInfo {
     poolAddress: string;
+    poolName: string;
     binStep: number;
     baseFeePercent: string;
     tokenX: string;
     tokenY: string;
+    tokenXSymbol: string;
+    tokenYSymbol: string;
     tvl: number;
     liquidity?: string;
     volume24h?: number;
@@ -58,10 +68,33 @@ export async function fetchAllPools(): Promise<MeteoraPool[]> {
     }
 }
 
-export function filterPoolsByToken(
-    pools: MeteoraPool[],
-    tokenCA: string
-): MeteoraPool[] {
+export async function fetchTokenMetadata(): Promise<Map<string, TokenMetadata>> {
+    const TOKENS_URL = 'https://token.jup.ag/strict';
+
+    try {
+        const response = await fetch(TOKENS_URL);
+
+        if (!response.ok) {
+            throw new Error(`Token API request failed with status ${response.status}`);
+        }
+
+        const tokens = await response.json() as TokenMetadata[];
+        const tokenMap = new Map<string, TokenMetadata>();
+
+        tokens.forEach(token => {
+            if (token.symbol) {
+                tokenMap.set(token.name, token);
+            }
+        });
+
+        return tokenMap;
+    } catch (error) {
+        console.error('Error fetching token metadata:', error);
+        return new Map();
+    }
+}
+
+export function filterPoolsByToken(pools: MeteoraPool[], tokenCA: string): MeteoraPool[] {
     const normalizedCA = tokenCA.trim();
 
     return pools.filter(pool =>
@@ -71,13 +104,17 @@ export function filterPoolsByToken(
 
 export function formatPoolInfo(pool: MeteoraPool): PoolDisplayInfo {
     const tvl = parseFloat(pool.liquidity) || 0;
+    const nameParts = pool.name.split('-').map(s => s.trim());
 
     return {
-        poolAddress: shortenAddress(pool.address),
+        poolAddress: pool.address,
+        poolName: pool.name,
         binStep: pool.bin_step,
         baseFeePercent: pool.base_fee_percentage,
         tokenX: shortenAddress(pool.mint_x),
         tokenY: shortenAddress(pool.mint_y),
+        tokenXSymbol: nameParts[0] || 'Unknown',
+        tokenYSymbol: nameParts[1] || 'Unknown',
         tvl: tvl,
         liquidity: pool.liquidity,
         volume24h: pool.trade_volume_24h
@@ -97,6 +134,11 @@ export async function getPoolsForToken(tokenCA: string): Promise<PoolDisplayInfo
     }
 
     const matchedPools = filterPoolsByToken(allPools, tokenCA);
+
+    console.log(`\n=== MATCHED POOLS (${matchedPools.length}) ===`);
+    console.log(JSON.stringify(matchedPools.slice(0, 2), null, 2));
+    console.log('=== END MATCHED POOLS ===\n');
+
     return matchedPools.map(formatPoolInfo);
 }
 
@@ -112,40 +154,31 @@ function displayPoolsInConsole(pools: PoolDisplayInfo[], tokenCA: string): void 
 
     console.log(`Found ${pools.length} pool(s):\n`);
 
-    // Table header
-    console.log(
-        'Pool Address'.padEnd(15) + ' | ' +
-        'Bin'.padEnd(4) + ' | ' +
-        'Fee'.padEnd(6) + ' | ' +
-        'Token X'.padEnd(12) + ' | ' +
-        'Token Y'.padEnd(12) + ' | ' +
-        'TVL'.padEnd(12) + ' | ' +
-        'Volume 24h'
-    );
-    console.log('-'.repeat(90));
+    const sortedPools = [...pools].sort((a, b) => b.tvl - a.tvl);
 
-    // Table rows
-    pools.forEach(pool => {
-        const volume = pool.volume24h
-            ? `${pool.volume24h.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-            : 'N/A';
-
+    sortedPools.forEach((pool, index) => {
         const tvl = pool.tvl > 0
-            ? `${pool.tvl.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-            : 'N/A';
+            ? `$${formatNumber(pool.tvl)}`
+            : '$0.0';
+
+        const fee = parseFloat(pool.baseFeePercent.replace('%', '')) || 0;
 
         console.log(
-            pool.poolAddress.padEnd(15) + ' | ' +
-            pool.binStep.toString().padEnd(4) + ' | ' +
-            pool.baseFeePercent.padEnd(6) + ' | ' +
-            pool.tokenX.padEnd(12) + ' | ' +
-            pool.tokenY.padEnd(12) + ' | ' +
-            tvl.padEnd(12) + ' | ' +
-            volume
+            `${index + 1}. ${pool.tokenXSymbol}-${pool.tokenYSymbol} ${pool.binStep}/${fee} - LIQ: ${tvl}`
         );
     });
 
     console.log('\n');
+}
+
+function formatNumber(num: number): string {
+    if (num >= 1000000) {
+        return (num / 1000000).toFixed(1) + 'M';
+    } else if (num >= 1000) {
+        return (num / 1000).toFixed(1) + 'K';
+    } else {
+        return num.toFixed(1);
+    }
 }
 
 async function main() {

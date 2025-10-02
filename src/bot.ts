@@ -61,40 +61,40 @@ async function handleTokenAddress(message: Message, tokenCA: string) {
   }
 }
 
-
 function createPoolsEmbed(tokenCA: string, pools: PoolDisplayInfo[]): EmbedBuilder {
   const embed = new EmbedBuilder()
     .setTitle('🌊 Meteora DLMM Pools')
-    .setDescription(`Found **${pools.length}** pool(s) for token:\n\`${shortenAddress(tokenCA)}\``)
+    .setDescription(`Found **${pools.length}** Meteora DLMM for token: \`${shortenAddress(tokenCA)}\``)
     .setColor(0x00D9FF)
     .setTimestamp()
     .setFooter({ text: 'Data from Meteora DLMM API' });
 
-  const poolsToShow = pools.slice(0, 10);
+  const sortedPools = [...pools].sort((a, b) => b.tvl - a.tvl);
 
-  poolsToShow.forEach((pool, index) => {
+  const poolsToShow = sortedPools.slice(0, 10);
+
+  const poolsList = poolsToShow.map((pool, index) => {
     const tvl = pool.tvl > 0
-      ? `$${pool.tvl.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-      : 'N/A';
+      ? `${formatNumber(pool.tvl)}`
+      : '$0.0';
 
-    const volume = pool.volume24h
-      ? `$${pool.volume24h.toLocaleString('en-US', { maximumFractionDigits: 0 })}`
-      : 'N/A';
+    const fee = parseFloat(pool.baseFeePercent.replace('%', ''));
 
-    embed.addFields({
-      name: `${index + 1}. Pool ${pool.poolAddress}`,
-      value:
-        `**Pair:** \`${pool.tokenX}\` ↔ \`${pool.tokenY}\`\n` +
-        `**Bin Step:** ${pool.binStep} | **Fee:** ${pool.baseFeePercent}\n` +
-        `**TVL:** ${tvl} | **Volume 24h:** ${volume}`,
-      inline: false,
-    });
+    const poolUrl = `https://app.meteora.ag/pools/${pool.poolAddress}`;
+
+    return `${index + 1}. **[${pool.tokenXSymbol}-${pool.tokenYSymbol}](${poolUrl})** ${pool.binStep}/${fee} - LIQ: \`${tvl}\``;
+  }).join('\n');
+
+  embed.addFields({
+    name: '\u200B',
+    value: poolsList,
+    inline: false,
   });
 
   if (pools.length > 10) {
     embed.addFields({
-      name: '📊 More Pools Available',
-      value: `Showing 10 of ${pools.length} pools. Use the CLI tool for complete results.`,
+      name: '📊 More Pools',
+      value: `Showing top 10 of ${pools.length} pools sorted by liquidity.`,
       inline: false,
     });
   }
@@ -105,6 +105,16 @@ function createPoolsEmbed(tokenCA: string, pools: PoolDisplayInfo[]): EmbedBuild
 function shortenAddress(address: string): string {
   if (address.length <= 12) return address;
   return `${address.slice(0, 6)}...${address.slice(-6)}`;
+}
+
+function formatNumber(num: number): string {
+  if (num >= 1000000) {
+    return (num / 1000000).toFixed(1) + 'M';
+  } else if (num >= 1000) {
+    return (num / 1000).toFixed(1) + 'K';
+  } else {
+    return num.toFixed(1);
+  }
 }
 
 const token = process.env.DISCORD_BOT_TOKEN;
