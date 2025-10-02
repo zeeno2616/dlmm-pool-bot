@@ -4,26 +4,30 @@
     "description": "CLI tool to find Meteora DLMM pools for Solana tokens",
     "main": "dist/index.js",
     "scripts": {
-        "build": "tsc",
-        "start": "node dist/index.js",
-        "dev": "ts-node src/index.ts",
-        "watch": "tsc -w"
+      "build": "tsc",
+      "start": "node dist/index.js",
+      "bot": "node dist/bot.js",
+      "dev": "ts-node src/index.ts",
+      "dev:bot": "ts-node src/bot.ts",
+      "watch": "tsc -w"
     },
     "keywords": [
-        "solana",
-        "meteora",
-        "dlmm",
-        "defi"
+      "solana",
+      "meteora",
+      "dlmm",
+      "defi"
     ],
     "author": "",
     "license": "MIT",
     "dependencies": {
-        "node-fetch": "^2.7.0"
+      "discord.js": "^14.14.1",
+      "dotenv": "^16.3.1",
+      "node-fetch": "^2.7.0"
     },
     "devDependencies": {
-        "@types/node": "^20.10.0",
-        "@types/node-fetch": "^2.6.9",
-        "ts-node": "^10.9.2",
-        "typescript": "^5.9.3"
+      "@types/node": "^20.10.0",
+      "@types/node-fetch": "^2.6.9",
+      "ts-node": "^10.9.2",
+      "typescript": "^5.3.3"
     }
-}
+  }
